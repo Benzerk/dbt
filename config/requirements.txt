@@ -5,8 +5,9 @@ pip-system-certs==5.3
 # dbt-oss==2.0.8
 
 # Requirements for DBT v1
-dbt-core==1.12.6
+dbt-core==1.12.7
 dbt-snowflake==1.12.5
+snowflake-connector-python==4.8.1 ### ADR-007
 chardet==5.2.0 # ADR-006
 
 # Linter
@@ -14,5 +15,7 @@ chardet==5.2.0 # ADR-006
 # sqlfluff-templater-dbt==4.4.0
 
 # Libraries for ad-hoc scripts outside of project scope that use same virtual environment for convenience
-python-dotenv==1.2.4
-jmespath==1.1.0
+python-dotenv==1.2.4 # Load environment files
+jmespath==1.1.0 # JSON like XQuery/XPath
+boto3==1.43.127 # AWS SDK
+requests==2.34.2

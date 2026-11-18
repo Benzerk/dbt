@@ -126,6 +126,24 @@ The installed `chardet` version is deterministic, but it no longer receives auto
 
 Possible alternatives include using a newer compatible version combination, or removing `chardet` and letting Requests use `charset-normalizer` if no other dependency requires `chardet`. Globally suppressing warnings would hide other incompatibilities and is not the chosen solution.
 
+## ADR-007: keep snowflake-connector-python below 5.0.0 to avoid a warning
+
+- Status: observed.
+- Documentation date: 2026-11-18.
+- Reference: [requirements.txt](../../config/requirements.txt).
+
+### Context
+
+Versions of `snowflake-connector-python` starting with 5.0.0 produce a warning related to `enable_server_session_keep_alive_auto_detection` in this environment.
+
+### Observed decision
+
+Pin `snowflake-connector-python` to a version below 5.0.0. The current pin is `4.8.1`.
+
+### Consequences and alternatives
+
+The pin avoids the warning while retaining the current connector version. Reassess it when upgrading `dbt-snowflake` or the connector, and verify that the warning no longer occurs before moving to 5.0.0 or later. An alternative is to upgrade and address the warning at its source if the relevant configuration or dependency behavior changes.
+
 ## Template for a new decision
 
 ```markdown

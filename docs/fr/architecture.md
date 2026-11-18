@@ -126,6 +126,24 @@ La version installée de `chardet` est déterministe, mais ses mises à jour ne 
 
 Alternatives possibles : utiliser une combinaison de versions compatible plus récente, ou retirer `chardet` et laisser Requests utiliser `charset-normalizer` si aucune autre dépendance ne nécessite `chardet`. Masquer globalement les warnings empêcherait de voir d'autres incompatibilités et n'est pas la solution retenue.
 
+## ADR-007 : conserver snowflake-connector-python avant la version 5.0.0 pour éviter un warning
+
+- Statut : constaté.
+- Date de documentation : 2026-11-18.
+- Référence : [requirements.txt](../../config/requirements.txt).
+
+### Contexte
+
+Dans cet environnement, les versions de `snowflake-connector-python` à partir de 5.0.0 produisent un warning lié à `enable_server_session_keep_alive_auto_detection`.
+
+### Décision observée
+
+Figer `snowflake-connector-python` à une version antérieure à 5.0.0. La version actuellement épinglée est `4.8.1`.
+
+### Conséquences et alternatives
+
+Ce verrouillage évite le warning tout en conservant la version actuelle du connecteur. Réévaluer ce choix lors de la mise à jour de `dbt-snowflake` ou du connecteur, et vérifier que le warning ne se produit plus avant de passer à la version 5.0.0 ou ultérieure. Une autre option est de mettre à jour le connecteur et de traiter le warning à sa source si la configuration concernée ou le comportement des dépendances évolue.
+
 ## Modèle pour une nouvelle décision
 
 ```markdown

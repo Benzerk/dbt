@@ -18,7 +18,10 @@ fi
 set -euo pipefail
 
 # Load the shared configuration settings for the dbt helper scripts.
-source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"
+if ! source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"; then
+    echo 'Error: Unable to load the shared configuration.' >&2
+    exit 1
+fi
 
 echo 'Creating Virtual Environment'
 py "-$local_python_version" --version

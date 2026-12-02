@@ -24,9 +24,18 @@ usage() {
 }
 
 # Load the shared configuration settings for the dbt helper scripts.
-source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"
-check_for_updates=false
+if ! source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"; then
+    echo 'Error: Unable to load the shared configuration.' >&2
+    return 1
+fi
 
+# Load the shared dbt operations functions.
+if ! source "$(dirname -- "${BASH_SOURCE[0]}")/dbt_operations.sh"; then
+    echo 'Error: Unable to load the shared dbt operations.' >&2
+    return 1
+fi
+
+check_for_updates=false
 while [[ $# -gt 0 ]];
 do
     case "$1" in
@@ -46,8 +55,13 @@ do
     esac
 done
 
+# Check log directory configuration
+if [[ -z "${local_root_dir:-}" || -z "${local_logs_dir:-}" || -z "${local_logs_dir%/}" ]]; then
+    echo 'Error: Invalid log directory configuration.' >&2
+    return 1
+fi
 echo "Starting action: Cleaning log files from previous runs"
-rm "${local_logs_dir%/}/"*
+rm -f "${local_logs_dir%/}/"*
 
 if [ -n "$VIRTUAL_ENV" ];
 then
@@ -56,6 +70,8 @@ else
     echo 'Starting action: Activating Python Virtual Environment'
     source "$local_virtual_env_activation_path"
 fi
+
+run_dbt_operation "Snowflake SSO" dbt debug || return "$?"
 
 if ssh-add -l &>/dev/null;
 then

@@ -10,14 +10,14 @@ La configuration partagée se trouve dans `config/config.sh` et les scripts dans
 
 ## Convention de suivi
 
-Les ADR ci-dessous sont des constats rétrospectifs du code au 2026-10-23, et non la preuve d'une validation historique. Les contextes et conséquences expliquent le fonctionnement actuel ; les motivations d'origine restent à confirmer. Les alternatives mentionnées sont des pistes de comparaison, pas des options dont l'évaluation passée serait attestée.
+Les ADR ci-dessous sont des constats rétrospectifs du code au 23-Oct-2026, et non la preuve d'une validation historique. Les contextes et conséquences expliquent le fonctionnement actuel ; les motivations d'origine restent à confirmer. Les alternatives mentionnées sont des pistes de comparaison, pas des options dont l'évaluation passée serait attestée.
 
 Pour une nouvelle décision, ajouter un identifiant séquentiel et utiliser le modèle en fin de fichier. Statuts possibles : **proposé**, **accepté**, **rejeté**, **remplacé**, ou **constaté** pour l'existant sans validation historique connue. Si une décision est remplacée, conserver son contenu et ajouter un lien vers son successeur.
 
 ## ADR-001 : utiliser Bash et séparer sourcing et exécution
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
+- Date de documentation : 23-Oct-2026.
 - Références : [activate.sh](../../scripts/activate.sh), [deactivate.sh](../../scripts/deactivate.sh), [make.sh](../../scripts/make.sh).
 
 ### Contexte
@@ -35,7 +35,7 @@ L'environnement activé reste disponible pour les commandes suivantes. En contre
 ## ADR-002 : centraliser la configuration locale
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
+- Date de documentation : 23-Oct-2026.
 - Référence : [config.sh](../../config/config.sh).
 
 ### Contexte
@@ -53,7 +53,7 @@ Les chemins restent cohérents quel que soit le répertoire d'appel. La configur
 ## ADR-003 : orchestrer dbt avec des modes explicites
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
+- Date de documentation : 23-Oct-2026.
 - Référence : [make.sh](../../scripts/make.sh).
 
 ### Contexte
@@ -73,7 +73,8 @@ Les séquences sont explicites et réutilisables, mais la reconstruction par dé
 ## ADR-004 : journaliser chaque opération dbt et arrêter sur son échec
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
+- Date de documentation : 23-Oct-2026.
+- Date de mise à jour : 02-Dec-2026.
 - Références : [make.sh](../../scripts/make.sh), [activate.sh](../../scripts/activate.sh), [deactivate.sh](../../scripts/deactivate.sh).
 
 ### Contexte
@@ -82,17 +83,18 @@ Une exécution comporte plusieurs commandes ; il faut suivre leur sortie en dire
 
 ### Décision observée
 
-La fonction `run_dbt_operation` duplique les sorties standard et d'erreur vers le terminal et un fichier horodaté avec `tee`. Elle vérifie immédiatement le code de retour de dbt via `PIPESTATUS[0]`, attend une confirmation clavier puis termine le script en cas d'échec.
+Les deux scripts sourcent [dbt_operations.sh](../../scripts/dbt_operations.sh), dont la fonction `run_dbt_operation` duplique les sorties standard et d'erreur vers le terminal et un fichier horodaté avec `tee`, puis vérifie les codes de retour de dbt et de `tee` via `PIPESTATUS`. Elle renvoie un statut non nul en cas d'échec. Dans `make.sh`, le wrapper `run_dbt_operation_or_exit` attend une confirmation clavier puis termine le processus avec le statut 1 en cas d'échec. Dans `activate.sh`, l'appelant propage l'échec avec `return`, interrompant l'activation sans appeler `exit` dans le shell de l'utilisateur.
 
 ### Conséquences et alternatives
 
-Les traces sont disponibles par opération, sans masquer un échec dbt derrière le succès de `tee`. L'échec de `tee` lui-même n'est pas contrôlé. L'attente clavier destine ce flux à un usage interactif plutôt qu'à une CI sans adaptation. Les fichiers de logs sont supprimés lors de l'activation et de la désactivation : ce n'est pas un archivage durable. Alternative possible : journalisation et codes de sortie adaptés à un ordonnanceur ou à une CI.
+Les traces sont disponibles par opération, sans masquer un échec dbt derrière le succès de `tee`. Les deux scripts contrôlent aussi l'échec de `tee` lui-même. L'attente clavier dans `make.sh` destine ce flux à un usage interactif plutôt qu'à une CI sans adaptation. Les fichiers de logs sont supprimés lors de l'activation et de la désactivation : ce n'est pas un archivage durable. Alternative possible : journalisation et codes de sortie adaptés à un ordonnanceur ou à une CI.
 
-## ADR-005 : vérifier la connexion Snowflake avant les traitements
+## ADR-005 : vérifier la connexion Snowflake lors de l'activation
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
-- Références : [make.sh](../../scripts/make.sh), [README](../../README.md).
+- Date de documentation : 23-Oct-2026.
+- Date de mise à jour : 02-Dec-2026.
+- Références : [activate.sh](../../scripts/activate.sh), [make.sh](../../scripts/make.sh), [README](../../README.md).
 
 ### Contexte
 
@@ -100,7 +102,7 @@ Les traitements dépendent d'une connexion Snowflake valide. L'authentification 
 
 ### Décision observée
 
-Exécuter `dbt debug` en premier dans tous les modes. Pour le SSO navigateur, l'utilisateur configure `authenticator: externalbrowser` dans la sortie active de son profil dbt. Le script ne crée pas ce profil et ne remplace pas cette étape par `dbt login`.
+Exécuter `dbt debug` lors de l'activation de l'environnement, avant que `make.sh` ne traite le projet. L'activation doit être sourcée depuis le répertoire du projet dbt cible. Pour le SSO navigateur, l'utilisateur configure `authenticator: externalbrowser` dans la sortie active de son profil dbt. Le script ne crée pas ce profil et ne remplace pas cette étape par `dbt login`.
 
 ### Conséquences et alternatives
 
@@ -109,7 +111,7 @@ Une erreur de connexion interrompt le flux avant les traitements suivants. Le SS
 ## ADR-006 : figer chardet à 5.2.0 pour éviter un warning Requests
 
 - Statut : constaté.
-- Date de documentation : 2026-10-23.
+- Date de documentation : 23-Oct-2026.
 - Références : [requirements.txt](../../config/requirements.txt), [Requests #7284](https://github.com/psf/requests/issues/7284).
 
 ### Contexte
@@ -129,7 +131,7 @@ Alternatives possibles : utiliser une combinaison de versions compatible plus r�
 ## ADR-007 : conserver snowflake-connector-python avant la version 5.0.0 pour éviter un warning
 
 - Statut : constaté.
-- Date de documentation : 2026-11-18.
+- Date de documentation : 18-Nov-2026.
 - Référence : [requirements.txt](../../config/requirements.txt).
 
 ### Contexte
@@ -150,7 +152,7 @@ Ce verrouillage évite le warning tout en conservant la version actuelle du conn
 ## ADR-NNN : titre de la décision
 
 - Statut : proposé.
-- Date : AAAA-MM-JJ.
+- Date : JJ-Mmm-AAAA.
 - Références : liens vers le code, une issue ou une pull request.
 
 ### Contexte

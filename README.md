@@ -13,7 +13,7 @@ Personal scripts for setting up a Python environment and running a dbt project w
 
 ## Installation
 
-Installation creates a Python virtual environment in a version-specific `.virtualenv_<version>` directory, installs the Python dependencies listed in `config/requirements.txt`, and creates the `logs/` directory. It uses the certificate and proxy configured in `config/config.sh`. Run `scripts/install.sh` in a subprocess; the virtual environment will not remain active in the current shell. Activate it with `scripts/activate.sh` after installation.
+Installation creates a Python virtual environment in a version-specific `.virtualenv_<version>` directory, installs the Python dependencies listed in `config/requirements.txt`, and creates the `logs/` directory. It uses the certificate and proxy configured in `config/config.sh`. Run `scripts/install.sh` in a subprocess; the virtual environment will not remain active in the current shell. Activate it with `scripts/activate.sh` after installation, from the target dbt project directory.
 
 **Warning:** installation deletes the configured virtual environment, including any manually installed packages, before recreating it. This also applies to reinstallation and happens without confirmation. Deactivate the environment first if it is active.
 
@@ -45,7 +45,7 @@ To check Python and dbt versions during activation:
 source ./scripts/activate.sh --update
 ```
 
-Activation loads the configuration and activates the virtual environment if it is not already active. It then starts an SSH agent and adds the configured key if no key is already loaded. It also removes existing files from `logs` at the start of activation.
+Activation loads the configuration and activates the virtual environment if it is not already active. It runs `dbt debug` from the current directory to test the Snowflake connection and start browser-based sign-in when needed, so source the script from the target dbt project directory. It then starts an SSH agent and adds the configured key if no key is already loaded. It also removes existing files from `logs` at the start of activation.
 
 Shared variables are defined in `config/config.sh`, which is loaded automatically by the scripts that need it. You can also load it directly in a shell:
 
@@ -59,7 +59,7 @@ source ./config/config.sh
 
 `scripts/make.sh` runs dbt commands and saves each command's output to a timestamped file in the `logs` directory at the scripts repository root. Run this script; do not source it. It uses the current working directory as the dbt project directory; it does not change directories or pass `--project-dir`.
 
-The default mode is a full rebuild. It runs `dbt debug`, `dbt clean`, `dbt deps --upgrade`, `dbt parse`, `dbt compile`, `dbt run --full-refresh`, and then `dbt test`:
+The default mode is a full rebuild. After activation has run `dbt debug`, it runs `dbt clean`, `dbt deps --upgrade`, `dbt parse`, `dbt compile`, `dbt run --full-refresh`, and then `dbt test`:
 
 Replace the example paths below with the absolute Git Bash paths to this scripts repository and your target dbt project (the directory containing `dbt_project.yml`). Activate the environment in the same shell, then run dbt from the target project:
 
@@ -75,7 +75,7 @@ The other modes are:
 
 In `build` and `run` modes, `dbt run` excludes view-materialized models. The `rebuild` mode runs `dbt run --full-refresh`.
 
-All modes run `dbt debug` first. To use Snowflake SSO, configure the active output in `profiles.yml` with `authenticator: externalbrowser`. `dbt debug` then tests the connection and starts the browser-based Snowflake sign-in when needed. This is separate from `dbt login`, which authenticates to dbt Platform.
+Activation runs `dbt debug` before `make.sh` in every mode. To use Snowflake SSO, configure the active output in `profiles.yml` with `authenticator: externalbrowser`. `dbt debug` then tests the connection and starts the browser-based Snowflake sign-in when needed. This is separate from `dbt login`, which authenticates to dbt Platform.
 
 Examples with a mode, node selection, or dbt variables, from the same target project directory.
 
@@ -87,7 +87,7 @@ bash ~/workspace/personal/scripts/make.sh --strict
 bash ~/workspace/personal/scripts/make.sh --help
 ```
 
-The `--strict` option treats warnings as errors for every dbt command that runs, including `test`. It also disables partial parsing (`--no-partial-parse`) for `parse`, `compile`, `run`, and `test`, and shows all deprecations (`--show-all-deprecations`) for `parse` and `compile`. Strict mode does not change the selected execution mode.
+The `--strict` option treats warnings as errors for every dbt command run by `make.sh`, including `test`. It also disables partial parsing (`--no-partial-parse`) for `parse`, `compile`, `run`, and `test`, and shows all deprecations (`--show-all-deprecations`) for `parse` and `compile`. The `dbt debug` run during activation is not affected by `--strict`. Strict mode does not change the selected execution mode.
 
 Node selection is passed to `dbt compile` in `rebuild` mode, and to `dbt run` and `dbt test` when those commands run. JSON variables are passed only to `dbt run`.
 

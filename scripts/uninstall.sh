@@ -15,7 +15,10 @@ fi
 set -euo pipefail
 
 # Load the shared configuration settings for the dbt helper scripts.
-source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"
+if ! source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"; then
+	echo 'Error: Unable to load the shared configuration.' >&2
+	exit 1
+fi
 
 if [[ -n "${VIRTUAL_ENV:-}" && -d "$local_virtual_env_dir" ]]; then
 	if active_venv_path="$(cd -- "$VIRTUAL_ENV" 2>/dev/null && pwd -P)" &&

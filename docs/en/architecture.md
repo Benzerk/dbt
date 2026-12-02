@@ -10,14 +10,14 @@ Shared configuration lives in `config/config.sh`, and scripts live in `scripts/`
 
 ## Tracking convention
 
-The ADRs below are retrospective observations of the code as of 2026-10-23, not evidence of historical approval. Their context and consequences explain the current behavior; the original motivations remain to be confirmed. The alternatives mentioned are options for comparison, not options known to have been evaluated in the past.
+The ADRs below are retrospective observations of the code as of 23-Oct-2026, not evidence of historical approval. Their context and consequences explain the current behavior; the original motivations remain to be confirmed. The alternatives mentioned are options for comparison, not options known to have been evaluated in the past.
 
 For a new decision, add a sequential identifier and use the template at the end of this file. Available statuses are **proposed**, **accepted**, **rejected**, **superseded**, or **observed** for existing decisions without known historical approval. When a decision is superseded, preserve its content and add a link to its successor.
 
 ## ADR-001: use Bash and separate sourcing from execution
 
 - Status: observed.
-- Documentation date: 2026-10-23.
+- Documentation date: 23-Oct-2026.
 - References: [activate.sh](../../scripts/activate.sh), [deactivate.sh](../../scripts/deactivate.sh), [make.sh](../../scripts/make.sh).
 
 ### Context
@@ -35,7 +35,7 @@ The activated environment remains available to subsequent commands. However, sou
 ## ADR-002: centralize local configuration
 
 - Status: observed.
-- Documentation date: 2026-10-23.
+- Documentation date: 23-Oct-2026.
 - Reference: [config.sh](../../config/config.sh).
 
 ### Context
@@ -53,7 +53,7 @@ Paths remain consistent regardless of the calling directory. Configuration remai
 ## ADR-003: orchestrate dbt with explicit modes
 
 - Status: observed.
-- Documentation date: 2026-10-23.
+- Documentation date: 23-Oct-2026.
 - Reference: [make.sh](../../scripts/make.sh).
 
 ### Context
@@ -73,7 +73,8 @@ Sequences are explicit and reusable, but the default rebuild can be costly, and 
 ## ADR-004: log every dbt operation and stop on its failure
 
 - Status: observed.
-- Documentation date: 2026-10-23.
+- Documentation date: 23-Oct-2026.
+- Update date: 02-Dec-2026.
 - References: [make.sh](../../scripts/make.sh), [activate.sh](../../scripts/activate.sh), [deactivate.sh](../../scripts/deactivate.sh).
 
 ### Context
@@ -82,17 +83,18 @@ A run includes several commands; their output must be visible live, and the fail
 
 ### Observed decision
 
-The `run_dbt_operation` function duplicates standard output and standard error to the terminal and a timestamped file using `tee`. It immediately checks dbt's exit status through `PIPESTATUS[0]`, waits for keyboard confirmation, and terminates the script on failure.
+Both scripts source [dbt_operations.sh](../../scripts/dbt_operations.sh), whose `run_dbt_operation` function duplicates standard output and standard error to the terminal and a timestamped file using `tee`, and checks dbt's and `tee`'s exit statuses through `PIPESTATUS`. It returns a nonzero status on failure. In `make.sh`, the `run_dbt_operation_or_exit` wrapper prompts for keyboard confirmation and terminates the process with status 1 on failure. In `activate.sh`, the caller propagates the failure with `return`, interrupting activation without calling `exit` in the user's shell.
 
 ### Consequences and alternatives
 
-Logs are available per operation without hiding a dbt failure behind a successful `tee` command. Failures of `tee` itself are not checked. Waiting for keyboard input makes this an interactive workflow rather than one suitable for CI without adaptation. Log files are deleted during activation and deactivation, so this is not durable archiving. One possible alternative is logging and exit-code handling tailored to a scheduler or CI.
+Logs are available per operation without hiding a dbt failure behind a successful `tee` command. Both scripts also check failures of `tee` itself. Waiting for keyboard input in `make.sh` makes this an interactive workflow rather than one suitable for CI without adaptation. Log files are deleted during activation and deactivation, so this is not durable archiving. One possible alternative is logging and exit-code handling tailored to a scheduler or CI.
 
-## ADR-005: check the Snowflake connection before processing
+## ADR-005: check the Snowflake connection during activation
 
 - Status: observed.
-- Documentation date: 2026-10-23.
-- References: [make.sh](../../scripts/make.sh), [README](../../README.md).
+- Documentation date: 23-Oct-2026.
+- Update date: 02-Dec-2026.
+- References: [activate.sh](../../scripts/activate.sh), [make.sh](../../scripts/make.sh), [README](../../README.md).
 
 ### Context
 
@@ -100,7 +102,7 @@ Processing depends on a valid Snowflake connection. Snowflake authentication is 
 
 ### Observed decision
 
-Run `dbt debug` first in every mode. For browser-based SSO, the user configures `authenticator: externalbrowser` in the active output of their dbt profile. The script does not create this profile or replace this step with `dbt login`.
+Run `dbt debug` during environment activation, before `make.sh` processes the project. Activation must be sourced from the target dbt project directory. For browser-based SSO, the user configures `authenticator: externalbrowser` in the active output of their dbt profile. The script does not create this profile or replace this step with `dbt login`.
 
 ### Consequences and alternatives
 
@@ -109,7 +111,7 @@ A connection error interrupts the workflow before subsequent processing. SSO may
 ## ADR-006: pin chardet to 5.2.0 to avoid a Requests warning
 
 - Status: observed.
-- Documentation date: 2026-10-23.
+- Documentation date: 23-Oct-2026.
 - References: [requirements.txt](../../config/requirements.txt), [Requests #7284](https://github.com/psf/requests/issues/7284).
 
 ### Context
@@ -129,7 +131,7 @@ Possible alternatives include using a newer compatible version combination, or r
 ## ADR-007: keep snowflake-connector-python below 5.0.0 to avoid a warning
 
 - Status: observed.
-- Documentation date: 2026-11-18.
+- Documentation date: 18-Nov-2026.
 - Reference: [requirements.txt](../../config/requirements.txt).
 
 ### Context
@@ -150,7 +152,7 @@ The pin avoids the warning while retaining the current connector version. Reasse
 ## ADR-NNN: decision title
 
 - Status: proposed.
-- Date: YYYY-MM-DD.
+- Date: DD-Mmm-YYYY.
 - References: links to code, an issue, or a pull request.
 
 ### Context

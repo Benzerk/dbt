@@ -6,7 +6,7 @@ pip-system-certs==5.3
 
 # Requirements for DBT v1
 dbt-core==1.12.8
-dbt-snowflake==1.12.5
+dbt-snowflake==1.12.6
 snowflake-connector-python==4.8.1 # ADR-007
 chardet==5.2.0 # ADR-006
 

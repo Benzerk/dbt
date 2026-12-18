@@ -19,22 +19,24 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     exit 1
 fi
 
+# Display usage information for the script
 usage() {
     sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Load the shared configuration settings for the dbt helper scripts.
+# Load the shared configuration settings for the dbt helper scripts
 if ! source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"; then
     echo 'Error: Unable to load the shared configuration.' >&2
     return 1
 fi
 
-# Load the shared dbt operations functions.
+# Load the shared dbt operations functions
 if ! source "$(dirname -- "${BASH_SOURCE[0]}")/dbt_operations.sh"; then
     echo 'Error: Unable to load the shared dbt operations.' >&2
     return 1
 fi
 
+# Parse command-line options
 check_for_updates=false
 while [[ $# -gt 0 ]];
 do
@@ -55,7 +57,7 @@ do
     esac
 done
 
-# Check log directory configuration
+# Clean previous log files
 if [[ -z "${local_root_dir:-}" || -z "${local_logs_dir:-}" || -z "${local_logs_dir%/}" ]]; then
     echo 'Error: Invalid log directory configuration.' >&2
     return 1
@@ -63,16 +65,7 @@ fi
 echo "Starting action: Cleaning log files from previous runs"
 rm -f "${local_logs_dir%/}/"*
 
-if [ -n "$VIRTUAL_ENV" ];
-then
-    echo 'Skipping action: Python Virtual Environment already active'
-else
-    echo 'Starting action: Activating Python Virtual Environment'
-    source "$local_virtual_env_activation_path"
-fi
-
-run_dbt_operation "Snowflake SSO" dbt debug || return "$?"
-
+#  Ensure that an SSH agent is running and has a loaded key
 if ssh-add -l &>/dev/null;
 then
     echo 'Skipping action: SSH agent already running with a loaded key'
@@ -83,6 +76,19 @@ else
     ssh -T git@github.com
 fi
 
+# Ensure that the Python virtual environment is active
+if [ -n "$VIRTUAL_ENV" ];
+then
+    echo 'Skipping action: Python Virtual Environment already active'
+else
+    echo 'Starting action: Activating Python Virtual Environment'
+    source "$local_virtual_env_activation_path"
+fi
+
+# Check the Snowflake SSO connection
+run_dbt_operation "Snowflake SSO" dbt debug || return "$?"
+
+# Check for updates
 if [ "$check_for_updates" = true ]; then
     echo 'Starting action: Check for updates'
     echo 'Python versions available on the system'

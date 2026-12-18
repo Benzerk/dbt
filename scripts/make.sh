@@ -34,22 +34,31 @@ usage() {
     sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
 }
 
-# Load the shared configuration settings for the dbt helper scripts.
+# Load the shared configuration settings for the dbt helper scripts
 if ! source "$(dirname -- "${BASH_SOURCE[0]}")/../config/config.sh"; then
     echo 'Error: Unable to load the shared configuration.' >&2
     exit 1
 fi
 
-# Load the shared dbt operations functions.
+# Load the shared dbt operations functions and define a wrapper for error handling
 if ! source "$(dirname -- "${BASH_SOURCE[0]}")/dbt_operations.sh"; then
     echo 'Error: Unable to load the shared dbt operations.' >&2
     exit 1
 fi
+run_dbt_operation_or_exit() {
+    run_dbt_operation "$@" || {
+        read -p "Press enter to exit."
+        exit 1
+    }
+}
 
-selected_nodes=''
+# Parse command-line options and set default values
 mode='rebuild'
-dbt_vars=''
-strict=false
+selection=''
+vars_arg=()
+strict_warning_args=()
+strict_parse_args=()
+strict_deprecation_args=()
 while [[ $# -gt 0 ]];
 do
     case "$1" in
@@ -61,6 +70,10 @@ do
                 exit 1
             fi
             mode="$2"
+            if [[ "$mode" != "rebuild" && "$mode" != "build" && "$mode" != "run" ]]; then
+                echo "Invalid --mode: '$mode' (expected rebuild|build|run)"
+                exit 1
+            fi
             shift 2
             ;;
         -s|--select)
@@ -70,7 +83,11 @@ do
                 usage
                 exit 1
             fi
-            selected_nodes="$2"
+            if [[ -n "$2" ]]; then
+                selection="--select $2"
+            else
+                echo "Empty value for $1"
+            fi
             shift 2
             ;;
         -v|--vars)
@@ -80,11 +97,17 @@ do
                 usage
                 exit 1
             fi
-            dbt_vars="$2"
+            if [[ -n "$2" ]]; then
+                vars_arg=(--vars "$2")
+            else
+                echo "Empty value for $1"
+            fi
             shift 2
             ;;
         --strict)
-            strict=true
+            strict_warning_args=(--warn-error)
+            strict_parse_args=(--no-partial-parse)
+            strict_deprecation_args=(--show-all-deprecations)
             shift
             ;;
         -h|--help)
@@ -106,75 +129,51 @@ if [[ -z "${local_root_dir:-}" || -z "${local_logs_dir:-}" || -z "${local_logs_d
 fi
 mkdir -p "$local_logs_dir"
 
-if [[ "$mode" != "rebuild" && "$mode" != "build" && "$mode" != "run" ]]; then
-    echo "Invalid --mode: '$mode' (expected rebuild|build|run)"
-    exit 1
-fi
-
-selection=''
-if [[ -n "$selected_nodes" ]]; then
-    selection="--select $selected_nodes"
-fi
-
-vars_arg=()
-if [[ -n "$dbt_vars" ]]; then
-    vars_arg=(--vars "$dbt_vars")
-fi
-
-strict_warning_args=()
-strict_parse_args=()
-strict_deprecation_args=()
-if [[ "$strict" = true ]]; then
-    strict_warning_args=(--warn-error)
-    strict_parse_args=(--no-partial-parse)
-    strict_deprecation_args=(--show-all-deprecations)
-fi
-
-run_dbt_operation_or_exit() {
-    run_dbt_operation "$@" || {
-        read -p "Press enter to exit."
-        exit 1
-    }
-}
-
-# DBT Clean
+# Execute dbt clean
 if [[ "$mode" = "rebuild" ]]; then
     run_dbt_operation_or_exit "Clean" dbt clean "${strict_warning_args[@]}"
 elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
     echo "Skipping action: Clean"
 fi
 
-# DBT Deps
+# Execute dbt deps
 if [[ "$mode" = "rebuild" ]]; then
     run_dbt_operation_or_exit "Dependencies Upgrade" dbt deps --upgrade "${strict_warning_args[@]}"
 elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
     echo "Skipping action: Dependencies Upgrade"
 fi
 
-# DBT Parse
+# Execute dbt parse
 if [[ "$mode" = "rebuild" ]]; then
     run_dbt_operation_or_exit "Parse" dbt parse "${strict_warning_args[@]}" "${strict_parse_args[@]}" "${strict_deprecation_args[@]}"
 elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
     echo "Skipping action: Parse"
 fi
 
-# DBT Compile
+# Execute dbt compile
 if [[ "$mode" = "rebuild" ]]; then
     run_dbt_operation_or_exit "Compile" dbt compile $selection "${strict_warning_args[@]}" "${strict_parse_args[@]}" "${strict_deprecation_args[@]}"
 elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
     echo "Skipping action: Compile"
 fi
 
-# DBT Run
+# Execute dbt run
 if [[ "$mode" = "rebuild" ]]; then
     run_dbt_operation_or_exit "Run (Full Refresh)" dbt run $selection --full-refresh "${vars_arg[@]}" "${strict_warning_args[@]}" "${strict_parse_args[@]}"
 elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
     run_dbt_operation_or_exit "Run (Standard)" dbt run $selection --exclude config.materialized:view "${vars_arg[@]}" "${strict_warning_args[@]}" "${strict_parse_args[@]}"
 fi
 
-# DBT Test
+# Execute dbt test
 if [[ "$mode" = "rebuild" ]] || [[ "$mode" = "build" ]]; then
     run_dbt_operation_or_exit "Test" dbt test $selection "${strict_warning_args[@]}" "${strict_parse_args[@]}"
 elif [[ "$mode" = "run" ]]; then
     echo "Skipping action: Test"
+fi
+
+# Execute dbt docs
+if [[ "$mode" = "rebuild" ]]; then
+    run_dbt_operation_or_exit "Generate Docs" dbt docs generate "${strict_warning_args[@]}"
+elif [[ "$mode" = "build" ]] || [[ "$mode" = "run" ]]; then
+    echo "Skipping action: Generate Docs"
 fi

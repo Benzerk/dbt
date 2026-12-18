@@ -59,7 +59,7 @@ source ./config/config.sh
 
 `scripts/make.sh` runs dbt commands and saves each command's output to a timestamped file in the `logs` directory at the scripts repository root. Run this script; do not source it. It uses the current working directory as the dbt project directory; it does not change directories or pass `--project-dir`.
 
-The default mode is a full rebuild. After activation has run `dbt debug`, it runs `dbt clean`, `dbt deps --upgrade`, `dbt parse`, `dbt compile`, `dbt run --full-refresh`, and then `dbt test`:
+The default mode is a full rebuild. After activation has run `dbt debug`, it runs `dbt clean`, `dbt deps --upgrade`, `dbt parse`, `dbt compile`, `dbt run --full-refresh`, `dbt test`, and `dbt docs generate`:
 
 Replace the example paths below with the absolute Git Bash paths to this scripts repository and your target dbt project (the directory containing `dbt_project.yml`). Activate the environment in the same shell, then run dbt from the target project:
 
@@ -80,14 +80,14 @@ Activation runs `dbt debug` before `make.sh` in every mode. To use Snowflake SSO
 Examples with a mode, node selection, or dbt variables, from the same target project directory.
 
 ```bash
-bash ~/workspace/personal/scripts/make.sh --mode build
-bash ~/workspace/personal/scripts/make.sh --mode run --select "staging.my_model marts.my_other_model"
-bash ~/workspace/personal/scripts/make.sh --vars '{"variable": "value"}'
-bash ~/workspace/personal/scripts/make.sh --strict
-bash ~/workspace/personal/scripts/make.sh --help
+bash ~/workspace/personal/dbt/scripts/make.sh --mode build
+bash ~/workspace/personal/dbt/scripts/make.sh --mode run --select "staging.my_model marts.my_other_model"
+bash ~/workspace/personal/dbt/scripts/make.sh --vars '{"variable": "value"}'
+bash ~/workspace/personal/dbt/scripts/make.sh --strict
+bash ~/workspace/personal/dbt/scripts/make.sh --help
 ```
 
-The `--strict` option treats warnings as errors for every dbt command run by `make.sh`, including `test`. It also disables partial parsing (`--no-partial-parse`) for `parse`, `compile`, `run`, and `test`, and shows all deprecations (`--show-all-deprecations`) for `parse` and `compile`. The `dbt debug` run during activation is not affected by `--strict`. Strict mode does not change the selected execution mode.
+The `--strict` option treats warnings as errors for every dbt command run by `make.sh`, including `test` and `docs generate`. It also disables partial parsing (`--no-partial-parse`) for `parse`, `compile`, `run`, and `test`, and shows all deprecations (`--show-all-deprecations`) for `parse` and `compile`. The `dbt debug` run during activation is not affected by `--strict`. Strict mode does not change the selected execution mode.
 
 Node selection is passed to `dbt compile` in `rebuild` mode, and to `dbt run` and `dbt test` when those commands run. JSON variables are passed only to `dbt run`.
 
@@ -96,7 +96,7 @@ Node selection is passed to `dbt compile` in `rebuild` mode, and to `dbt run` an
 In the shell where the environment was activated, using the absolute path
 
 ```bash
-source ~/workspace/personal/scripts/deactivate.sh
+source ~/workspace/personal/dbt/scripts/deactivate.sh
 ```
 
 This unsets `SNOWFLAKE_LOGIN_EMAIL` and the pip/certificate variables, deactivates the virtual environment, stops the SSH agent if `SSH_AGENT_PID` is set, and removes files from `logs`. The `HTTP_PROXY` and `HTTPS_PROXY` variables are not unset.
@@ -121,3 +121,5 @@ The scripts derive repository paths from their own locations. Installation, init
 - [Architecture et décisions (ADR, français)](docs/fr/architecture.md)
 - [Bash specifics (English)](docs/en/bash-specifics.md)
 - [Spécificités Bash (français)](docs/fr/bash-specifics.md)
+- [Technical debt memo (English)](docs/en/technical-debt.md)
+- [Mémo de dette technique (français)](docs/fr/technical-debt.md)

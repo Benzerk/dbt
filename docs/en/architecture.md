@@ -54,6 +54,7 @@ Paths remain consistent regardless of the calling directory. Configuration remai
 
 - Status: observed.
 - Documentation date: 23-Oct-2026.
+- Update date: 18-Dec-2026.
 - Reference: [make.sh](../../scripts/make.sh).
 
 ### Context
@@ -62,7 +63,7 @@ The required commands differ between a full rebuild, a regular run with tests, a
 
 ### Observed decision
 
-Centralize the sequence in `make.sh`. The default `rebuild` mode performs cleaning, dependency upgrades, parsing, compilation, execution with `--full-refresh`, and then testing. `build` runs `dbt run` followed by `dbt test`; `run` skips tests. The latter two modes exclude models materialized as views. The script's `build` mode is therefore not the `dbt build` command.
+Centralize the sequence in `make.sh`. The default `rebuild` mode performs cleaning, dependency upgrades, parsing, compilation, execution with `--full-refresh`, testing, and dbt documentation generation. `build` runs `dbt run` followed by `dbt test`; `run` skips tests and documentation generation. The latter two modes exclude models materialized as views. The script's `build` mode is therefore not the `dbt build` command.
 
 The `--strict` option strengthens checks without changing the chosen mode. Selection is passed to the applicable compilation, execution, and test commands; JSON variables are passed only to `dbt run`.
 

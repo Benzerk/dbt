@@ -54,6 +54,7 @@ Les chemins restent cohérents quel que soit le répertoire d'appel. La configur
 
 - Statut : constaté.
 - Date de documentation : 23-Oct-2026.
+- Date de mise à jour : 18-Dec-2026.
 - Référence : [make.sh](../../scripts/make.sh).
 
 ### Contexte
@@ -62,7 +63,7 @@ Les commandes nécessaires diffèrent entre une reconstruction complète, une ex
 
 ### Décision observée
 
-Centraliser l'enchaînement dans `make.sh`. Le mode par défaut `rebuild` effectue nettoyage, mise à jour des dépendances, parsing, compilation, exécution avec `--full-refresh`, puis tests. `build` lance `dbt run` puis `dbt test` ; `run` ne lance pas les tests. Ces deux derniers modes excluent les modèles matérialisés en vues. Le mode `build` du script n'est donc pas la commande `dbt build`.
+Centraliser l'enchaînement dans `make.sh`. Le mode par défaut `rebuild` effectue nettoyage, mise à jour des dépendances, parsing, compilation, exécution avec `--full-refresh`, tests et génération de la documentation dbt. `build` lance `dbt run` puis `dbt test` ; `run` ne lance ni les tests ni la génération de documentation. Ces deux derniers modes excluent les modèles matérialisés en vues. Le mode `build` du script n'est donc pas la commande `dbt build`.
 
 L'option `--strict` renforce les contrôles sans changer le mode choisi. La sélection est transmise à la compilation, à l'exécution et aux tests concernés ; les variables JSON ne sont transmises qu'à `dbt run`.
 
